@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bala Ji Decoration</title>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- THEME VARIABLES --- */
+        :root {
+            --primary: #4338ca;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text-dark: #0f172a;
+            --text-light: #64748b;
+            --price-green: #15803d;
+            --discount-orange: #f59e0b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text-dark); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* HEADER */
+        header {
+            background: var(--surface); padding: 12px 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05); z-index: 50;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .logo { font-size: 1.1rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+
+        /* SCROLLABLE AREA */
+        #app-container { flex: 1; overflow-y: auto; padding-bottom: 70px; }
+
+        /* SEARCH & FILTER SECTION */
+        .sticky-tools { position: sticky; top: 0; z-index: 40; background: var(--bg); padding-bottom: 5px; }
+        
+        .search-wrapper { padding: 10px; background: var(--surface); }
+        .search-bar {
+            background: #f1f5f9; border-radius: 8px; padding: 8px 12px;
+            display: flex; align-items: center; gap: 10px; border: 1px solid #e2e8f0;
+        }
+        .search-bar input { border: none; background: transparent; outline: none; width: 100%; font-size: 0.9rem; }
+
+        .category-scroll {
+            display: flex; gap: 8px; padding: 10px; overflow-x: auto; background: var(--bg);
+            white-space: nowrap; scrollbar-width: none; /* Firefox */
+        }
+        .category-scroll::-webkit-scrollbar { display: none; } /* Chrome */
+        
+        .pill-btn {
+            padding: 6px 16px; border-radius: 20px; font-size: 0.8rem; background: var(--surface);
+            border: 1px solid #cbd5e1; color: var(--text-light); transition: 0.2s;
+        }
+        .pill-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* SLIDER (OFFERS) */
+        .offer-slider {
+            margin: 5px 10px 15px 10px; height: 160px; border-radius: 12px;
+            overflow: hidden; display: none; /* Hidden by default */
+        }
+        .slider-track {
+            display: flex; overflow-x: auto; scroll-snap-type: x mandatory; height: 100%;
+        }
+        .slider-track::-webkit-scrollbar { display: none; }
+        .slide-card {
+            min-width: 100%; height: 100%; position: relative; scroll-snap-align: start;
+        }
+        .slide-card img { width: 100%; height: 100%; object-fit: cover; }
+        .slide-overlay {
+            position: absolute; bottom: 0; width: 100%; padding: 10px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.8)); color: white;
+            font-size: 0.85rem;
+        }
+
+        /* --- PRODUCT GRID (THE MAIN FIX) --- */
+        .grid-3-col {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); /* 3 Items Per Row */
+            gap: 6px; /* Space between items */
+            padding: 8px;
+        }
+
+        .product-item {
+            background: var(--surface);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* 1:1 Aspect Ratio Image */
+        .image-square {
+            width: 100%;
+            aspect-ratio: 1 / 1; /* Forces Square */
+            background: #f1f5f9;
+            position: relative;
+        }
+        .image-square img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .discount-badge {
+            position: absolute; top: 0; left: 0;
+            background: var(--discount-orange); color: white;
+            font-size: 0.6rem; font-weight: 700; padding: 2px 5px;
+            border-bottom-right-radius: 6px;
+        }
+
+        .details-box { padding: 6px; text-align: left; }
+        .item-title {
+            font-size: 0.75rem; font-weight: 500; color: var(--text-dark);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            margin-bottom: 2px;
+        }
+        .item-price { font-size: 0.85rem; font-weight: 700; color: var(--price-green); }
+        .item-old-price { font-size: 0.65rem; text-decoration: line-through; color: #94a3b8; margin-left: 3px; }
+
+        /* BOTTOM NAVIGATION */
+        .bottom-bar {
+            position: fixed; bottom: 0; width: 100%; background: var(--surface);
+            display: flex; justify-content: space-around; padding: 10px 0;
+            border-top: 1px solid #e2e8f0; z-index: 100;
+        }
+        .nav-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #94a3b8; font-size: 0.7rem; transition: 0.2s; }
+        .nav-btn i { font-size: 1.3rem; }
+        .nav-btn.active { color: var(--primary); }
+
+        /* MODAL POPUP */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200;
+            display: none; align-items: flex-end; justify-content: center;
+        }
+        .modal-content {
+            background: white; width: 100%; max-width: 500px;
+            border-radius: 20px 20px 0 0; padding: 20px;
+            max-height: 85vh; overflow-y: auto; animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp { from {transform: translateY(100%)} to {transform: translateY(0)}}
+
+        .detail-image { width: 100%; height: 250px; object-fit: cover; border-radius: 12px; margin-bottom: 15px; }
+        .whatsapp-btn {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            background: #25D366; color: white; padding: 12px; border-radius: 8px;
+            text-decoration: none; font-weight: 600; margin-top: 15px; font-size: 1rem;
+        }
+
+        /* SHOP SECTION */
+        .shop-container { padding: 20px; text-align: center; }
+        .shop-dp { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary); margin-bottom: 15px; }
+        .contact-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 20px; }
+        .contact-btn { padding: 10px; border-radius: 8px; color: white; font-size: 0.85rem; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+
+        /* LOADING SPINNER */
+        #loading { position: fixed; inset: 0; background: white; z-index: 1000; display: flex; justify-content: center; align-items: center; }
+    </style>
+</head>
+<body>
+
+    <!-- LOADER -->
+    <div id="loading"><i class="fas fa-spinner fa-spin fa-2x" style="color:var(--primary)"></i></div>
+
+    <!-- HEADER -->
+    <header>
+        <div class="logo"><i class="fas fa-motorcycle"></i> Bala Ji Decoration</div>
+    </header>
+
+    <!-- MAIN APP CONTENT -->
+    <div id="app-container">
+
+        <!-- === VIEW: ITEMS === -->
+        <div id="view-items" class="view-panel">
+            
+            <div class="sticky-tools">
+                <div class="search-wrapper">
+                    <div class="search-bar">
+                        <i class="fas fa-search" style="color:#94a3b8"></i>
+                        <input type="text" id="search-input" placeholder="Search item..." onkeyup="handleSearch()">
+                    </div>
+                </div>
+                <div class="category-scroll">
+                    <div class="pill-btn active" onclick="filterData('all', this)">All</div>
+                    <div class="pill-btn" onclick="filterData('bike', this)">Bike</div>
+                    <div class="pill-btn" onclick="filterData('car', this)">Car</div>
+                </div>
+            </div>
+
+            <!-- OFFERS SLIDER -->
+            <div class="offer-slider" id="offer-slider">
+                <div class="slider-track" id="slider-content"></div>
+            </div>
+
+            <!-- PRODUCT GRID (This is where items load) -->
+            <div class="grid-3-col" id="products-grid">
+                <!-- Javascript will inject items here safely -->
+            </div>
+            
+            <div id="empty-msg" style="text-align:center; padding:50px; color:grey; display:none;">
+                <p>No items found.</p>
+            </div>
+        </div>
+
+        <!-- === VIEW: OFFERS LIST === -->
+        <div id="view-offers" class="view-panel" style="display:none; padding:15px;">
+            <h3>Exclusive Offers</h3>
+            <div id="offers-list" style="margin-top:15px;"></div>
+        </div>
+
+        <!-- === VIEW: SHOP === -->
+        <div id="view-shop" class="view-panel" style="display:none;">
+            <div class="shop-container">
+                <img src="" id="s-img" class="shop-dp" style="display:none;">
+                <h2 id="s-name">Bala Ji Decoration</h2>
+                <p id="s-addr" style="color:grey; font-size:0.9rem;">...</p>
+                
+                <div class="contact-grid">
+                    <a href="#" id="c-call" class="contact-btn" style="background:#3b82f6;"><i class="fas fa-phone"></i> Call</a>
+                    <a href="#" id="c-wa" class="contact-btn" style="background:#25D366;"><i class="fab fa-whatsapp"></i> Chat</a>
+                    <a href="#" id="c-map" class="contact-btn" style="background:#ef4444;"><i class="fas fa-map-marker-alt"></i> Map</a>
+                </div>
+                
+                <div style="margin-top:25px; text-align:left;">
+                    <h4>About Shop</h4>
+                    <p id="s-desc" style="color:#475569; font-size:0.9rem; line-height:1.6; margin-top:5px;"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRODUCT DETAIL MODAL -->
+    <div class="modal-overlay" id="product-modal" onclick="if(event.target===this)closeModal()">
+        <div class="modal-content">
+            <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
+                <h3 style="margin:0;">Details</h3>
+                <i class="fas fa-times" onclick="closeModal()" style="font-size:1.2rem; padding:5px;"></i>
+            </div>
+            
+            <img src="" id="d-img" class="detail-image">
+            <h2 id="d-name" style="margin-bottom:5px;">Item Name</h2>
+            <div style="font-size:1.4rem; color:var(--price-green); font-weight:700;">
+                ₹<span id="d-price">0</span>
+                <span style="font-size:0.9rem; color:#94a3b8; text-decoration:line-through; font-weight:400;">₹<span id="d-old">0</span></span>
+            </div>
+            
+            <div style="background:#f8fafc; padding:10px; border-radius:8px; margin-top:10px;">
+                <p id="d-desc" style="color:#334155; font-size:0.9rem; margin:0;"></p>
+            </div>
+            
+            <a href="#" id="d-wa-link" class="whatsapp-btn">
+                <i class="fab fa-whatsapp"></i> Buy on WhatsApp
+            </a>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION -->
+    <div class="bottom-bar">
+        <div class="nav-btn active" onclick="switchView('items', this)"><i class="fas fa-th-large"></i> Items</div>
+        <div class="nav-btn" onclick="switchView('offers', this)"><i class="fas fa-tags"></i> Offers</div>
+        <div class="nav-btn" onclick="switchView('shop', this)"><i class="fas fa-store"></i> Shop</div>
+    </div>
+
+    <!-- FIREBASE SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <script>
+        // CONFIGURATION
+        const firebaseConfig = {
+          apiKey: "AIzaSyCF_fbg-G4Jr6Pi1IUNse4FjZdqT7RzfRE",
+          authDomain: "decoration-ab10a.firebaseapp.com",
+          projectId: "decoration-ab10a",
+          storageBucket: "decoration-ab10a.firebasestorage.app",
+          messagingSenderId: "892301629426",
+          appId: "1:892301629426:web:ebb07b0a2081a32fa97d6b"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // GLOBAL DATA
+        let allProducts = [];
+        let shopInfo = {};
+
+        // INITIALIZE
+        window.onload = () => {
+            fetchProducts();
+            fetchOffers();
+            fetchShopInfo();
+        };
+
+        // 1. FETCH PRODUCTS (FIXED LOGIC)
+        function fetchProducts() {
+            db.ref('products').on('value', snap => {
+                allProducts = [];
+                if(snap.exists()) {
+                    snap.forEach(child => {
+                        allProducts.push({
+                            id: child.key,
+                            ...child.val()
+                        });
+                    });
+                    allProducts.reverse(); // Newest first
+                }
+                
+                document.getElementById('loading').style.display = 'none';
+                renderGrid(allProducts);
+            });
+        }
+
+        // 2. RENDER GRID (SAFE METHOD)
+        function renderGrid(dataList) {
+            const grid = document.getElementById('products-grid');
+            const emptyMsg = document.getElementById('empty-msg');
+            
+            // Build the HTML String first (Performance & Glitch Fix)
+            let htmlContent = '';
+
+            if (dataList.length === 0) {
+                grid.innerHTML = '';
+                emptyMsg.style.display = 'block';
+                return;
+            }
+            emptyMsg.style.display = 'none';
+
+            dataList.forEach(p => {
+                const name = p.name || 'Unnamed Item';
+                const price = p.offerPrice || '0';
+                const oldPrice = p.originalPrice || '';
+                const discountHtml = p.discount ? `<div class="discount-badge">${p.discount}</div>` : '';
+                
+                htmlContent += `
+                <div class="product-item" onclick="openModal('${p.id}')">
+                    <div class="image-square">
+                        <img src="${p.image}" loading="lazy" alt="Image">
+                        ${discountHtml}
+                    </div>
+                    <div class="details-box">
+                        <div class="item-title">${name}</div>
+                        <div class="item-price">₹${price} <span class="item-old-price">${oldPrice}</span></div>
+                    </div>
+                </div>`;
+            });
+
+            // Set InnerHTML ONCE (Prevents rendering glitches)
+            grid.innerHTML = htmlContent;
+        }
+
+        // 3. FILTER & SEARCH
+        function filterData(type, el) {
+            document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            
+            if(type === 'all') {
+                renderGrid(allProducts);
+            } else {
+                const filtered = allProducts.filter(p => p.type === type || p.type === 'both');
+                renderGrid(filtered);
+            }
+        }
+
+        function handleSearch() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            const filtered = allProducts.filter(p => p.name.toLowerCase().includes(query));
+            renderGrid(filtered);
+        }
+
+        // 4. FETCH OFFERS
+        function fetchOffers() {
+            db.ref('offers').on('value', snap => {
+                const sliderBox = document.getElementById('offer-slider');
+                const sliderContent = document.getElementById('slider-content');
+                const offerList = document.getElementById('offers-list');
+                
+                let sHtml = '';
+                let lHtml = '';
+
+                if(snap.exists()) {
+                    sliderBox.style.display = 'block';
+                    snap.forEach(c => {
+                        const o = c.val();
+                        sHtml += `
+                        <div class="slide-card">
+                            <img src="${o.image}">
+                            <div class="slide-overlay">${o.title}</div>
+                        </div>`;
+                        
+                        lHtml += `
+                        <div style="display:flex; gap:10px; background:white; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #e2e8f0;">
+                            <img src="${o.image}" style="width:70px; height:50px; object-fit:cover; border-radius:6px;">
+                            <div>
+                                <b>${o.title}</b><br>
+                                <small style="color:grey">${o.expiry || ''}</small>
+                            </div>
+                        </div>`;
+                    });
+                    sliderContent.innerHTML = sHtml;
+                    offerList.innerHTML = lHtml;
+                } else {
+                    sliderBox.style.display = 'none';
+                    offerList.innerHTML = '<p style="text-align:center; color:grey;">No offers available.</p>';
+                }
+            });
+        }
+
+        // 5. FETCH SHOP INFO
+        function fetchShopInfo() {
+            db.ref('shopInfo').on('value', s => {
+                const d = s.val();
+                if(d) {
+                    shopInfo = d;
+                    document.getElementById('s-name').innerText = d.name || 'Shop';
+                    document.getElementById('s-addr').innerText = d.address || '';
+                    document.getElementById('s-desc').innerText = d.desc || '';
+                    document.getElementById('c-call').href = `tel:${d.phone}`;
+                    document.getElementById('c-map').href = d.map;
+                    
+                    let wa = d.whatsapp ? d.whatsapp.replace(/\D/g,'') : '';
+                    if(!wa.startsWith('91')) wa = '91' + wa;
+                    document.getElementById('c-wa').href = `https://wa.me/${wa}`;
+
+                    if(d.shopImage) {
+                        document.getElementById('s-img').src = d.shopImage;
+                        document.getElementById('s-img').style.display = 'inline-block';
+                    }
+                }
+            });
+        }
+
+        // 6. MODAL & NAVIGATION
+        function openModal(id) {
+            const p = allProducts.find(x => x.id === id);
+            if(!p) return;
+
+            document.getElementById('d-img').src = p.image;
+            document.getElementById('d-name').innerText = p.name;
+            document.getElementById('d-price').innerText = p.offerPrice;
+            document.getElementById('d-old').innerText = p.originalPrice;
+            document.getElementById('d-desc').innerText = p.desc;
+            
+            let wa = shopInfo.whatsapp ? shopInfo.whatsapp.replace(/\D/g,'') : '';
+            if(!wa.startsWith('91')) wa = '91' + wa;
+            const msg = `Hi, I am interested in: ${p.name} (Price: ₹${p.offerPrice})`;
+            document.getElementById('d-wa-link').href = `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
+            
+            document.getElementById('product-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('product-modal').style.display = 'none';
+        }
+
+        function switchView(viewName, el) {
+            document.querySelectorAll('.view-panel').forEach(v => v.style.display = 'none');
+            document.getElementById('view-' + viewName).style.display = 'block';
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+    </script>
+</body>
+</html>
